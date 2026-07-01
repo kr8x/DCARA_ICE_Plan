@@ -1,0 +1,43 @@
+# rtsystems.tdl
+# Transformation Description File: master DB (dcaraicedb.csv) -> RT Systems CSV import format
+#
+# RT Systems CSV columns (per DCARA_ICE_PLAN_6_0_RTSystems.csv sample):
+#   Ch,RX Freq,TX Freq,+/-,Offset,TX PL,RX PL,DCARA / ARES I.C.E.,NAME,LONG NAME
+
+[output]
+header = Ch,RX Freq,TX Freq,+/-,Offset,TX PL,RX PL,DCARA / ARES I.C.E.,NAME,LONG NAME
+
+[field:Ch]
+source = channel
+
+[field:RX Freq]
+source = rx_mhz
+expr = fnum(rx_mhz) if rx_mhz else ''
+
+# RT Systems wants the actual TX frequency, calculated from RX + duplex + offset.
+[field:TX Freq]
+source = rx_mhz,duplex,offset_mhz
+expr = fnum(calc_tx_freq(rx_mhz, duplex, offset_mhz)) if rx_mhz else ''
+
+[field:+/-]
+source = duplex
+
+[field:Offset]
+source = offset_mhz
+expr = fnum(offset_mhz) if offset_mhz else ''
+
+# TX PL / RX PL: pass through as-is (may be numeric tone, 'CXR', or blank).
+[field:TX PL]
+source = tx_pl
+
+[field:RX PL]
+source = rx_pl
+
+[field:DCARA / ARES I.C.E.]
+source = comment
+
+[field:NAME]
+source = name
+
+[field:LONG NAME]
+source = longname

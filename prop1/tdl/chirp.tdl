@@ -1,0 +1,43 @@
+# chirp.tdl
+# Transformation Description File: master DB (dcaraicedb.csv) -> CHIRP CSV import format
+#
+# CHIRP CSV columns (per DCARA_ICE_PLAN_6_0-CHIRP.csv sample):
+#   Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq
+
+[output]
+header = Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq
+
+[field:Location]
+source = channel
+
+[field:Name]
+source = name
+
+[field:Frequency]
+source = rx_mhz
+expr = fnum(rx_mhz) if rx_mhz else ''
+
+[field:Duplex]
+source = duplex
+
+[field:Offset]
+source = offset_mhz
+expr = fnum(offset_mhz) if offset_mhz else ''
+
+# Tone mode: TSQL if both tx_pl and rx_pl are set (numeric tones),
+# Tone if only tx_pl is set, blank otherwise (e.g. CXR/carrier squelch).
+[field:Tone]
+source = tx_pl,rx_pl
+expr = tone_mode(tx_pl, rx_pl)
+
+# rToneFreq (transmit/encode tone) comes from tx_pl when numeric, else default 67.0
+[field:rToneFreq]
+source = tx_pl
+expr = fnum(tx_pl) if is_numeric(tx_pl) else '67'
+
+# cToneFreq (CTCSS squelch/decode tone) comes from rx_pl when numeric, else default 67.0.
+# Note: per the reference CHIRP export, cToneFreq defaults to 67.0 even when only
+# tx_pl (a single transmit-only tone) is set -- it does NOT mirror tx_pl in that case.
+[field:cToneFreq]
+source = rx_pl
+expr = fnum(rx_pl) if is_numeric(rx_pl) else '67'

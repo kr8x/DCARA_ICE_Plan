@@ -1,0 +1,93 @@
+# uvpro.tdl
+# Transformation Description File: master DB (dcaraicedb.csv) -> BTECH UV-PRO CSV import format
+#
+# UV-PRO CSV columns (per cg2.csv sample export):
+#   title, tx_freq, rx_freq,
+#   tx_sub_audio(CTCSS=freq/DCS=number), rx_sub_audio(CTCSS=freq/DCS=number),
+#   tx_power(H/M/L), bandwidth(12500/25000),
+#   scan(0=OFF/1=ON), talk around(0=OFF/1=ON), pre_de_emph_bypass(0=OFF/1=ON),
+#   sign(0=OFF/1=ON), tx_dis(0=OFF/1=ON), bclo(0=OFF/1=ON), mute(0=OFF/1=ON),
+#   rx_modulation(0=FM/1=AM), tx_modulation(0=FM/1=AM)
+#
+# Key format notes:
+#   - tx_freq and rx_freq are in Hz (integer), NOT MHz.
+#     UV-PRO tx_freq = radio uplink  = master DB calc_tx_freq_hz(rx_mhz, duplex, offset_mhz)
+#     UV-PRO rx_freq = radio downlink = master DB rx_mhz (converted to Hz)
+#   - Sub-audio (CTCSS tone) is encoded as integer: tone_hz * 100
+#     e.g. 110.9 Hz -> 11090.  0 means no tone.
+#   - Most operational columns default to the values seen in the sample export.
+
+[output]
+header = title,tx_freq,rx_freq,tx_sub_audio(CTCSS=freq/DCS=number),rx_sub_audio(CTCSS=freq/DCS=number),tx_power(H/M/L),bandwidth(12500/25000),scan(0=OFF/1=ON),talk around(0=OFF/1=ON),pre_de_emph_bypass(0=OFF/1=ON),sign(0=OFF/1=ON),tx_dis(0=OFF/1=ON),bclo(0=OFF/1=ON),mute(0=OFF/1=ON),rx_modulation(0=FM/1=AM),tx_modulation(0=FM/1=AM)
+
+# Channel label: use the short name from master DB.
+[field:title]
+source = name
+
+# tx_freq: the frequency the RADIO TRANSMITS ON (uplink).
+# Calculated from rx_mhz + duplex + offset, converted to Hz.
+[field:tx_freq]
+source = rx_mhz,duplex,offset_mhz
+expr = calc_tx_freq_hz(rx_mhz, duplex, offset_mhz)
+
+# rx_freq: the frequency the RADIO RECEIVES ON (downlink = repeater output).
+# This is simply rx_mhz from the master DB converted to Hz.
+[field:rx_freq]
+source = rx_mhz
+expr = mhz_to_hz(rx_mhz)
+
+# tx_sub_audio: transmit CTCSS tone encoded as tone_hz * 100. 0 = no tone.
+[field:tx_sub_audio(CTCSS=freq/DCS=number)]
+source = tx_pl
+expr = tone_to_uvpro(tx_pl)
+
+# rx_sub_audio: receive CTCSS tone (squelch). 0 = carrier squelch / no tone.
+[field:rx_sub_audio(CTCSS=freq/DCS=number)]
+source = rx_pl
+expr = tone_to_uvpro(rx_pl)
+
+# --- Operational defaults (matching sample export values) ---
+
+[field:tx_power(H/M/L)]
+source =
+expr = 'H'
+
+[field:bandwidth(12500/25000)]
+source =
+expr = 25000
+
+[field:scan(0=OFF/1=ON)]
+source =
+expr = 1
+
+[field:talk around(0=OFF/1=ON)]
+source =
+expr = 0
+
+[field:pre_de_emph_bypass(0=OFF/1=ON)]
+source =
+expr = 0
+
+[field:sign(0=OFF/1=ON)]
+source =
+expr = 1
+
+[field:tx_dis(0=OFF/1=ON)]
+source =
+expr = 0
+
+[field:bclo(0=OFF/1=ON)]
+source =
+expr = 0
+
+[field:mute(0=OFF/1=ON)]
+source =
+expr = 0
+
+[field:rx_modulation(0=FM/1=AM)]
+source =
+expr = 0
+
+[field:tx_modulation(0=FM/1=AM)]
+source =
+expr = 0
